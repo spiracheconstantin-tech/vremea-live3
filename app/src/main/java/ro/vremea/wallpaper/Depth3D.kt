@@ -39,8 +39,12 @@ class Hills3D {
         return month
     }
 
-    private fun ry(l: Int, x: Float, bhf: Float): Float {
-        val baseY = bhf * (0.22f + 0.24f * l)
+    private fun ry(l: Int, x: Float, bhf: Float, scene: Int = 0): Float {
+        val baseY = bhf * when (scene) {
+            1 -> when (l) { 0 -> 0.16f; 1 -> 0.33f; else -> 0.50f }
+            2 -> when (l) { 0 -> 0.18f; 1 -> 0.34f; else -> 0.50f }
+            else -> 0.22f + 0.24f * l
+        }
         val amp = bhf * (0.13f - 0.02f * l)
         val f1 = 0.004f + 0.0015f * l
         val ph = 1.7f * l + 0.6f
@@ -52,7 +56,7 @@ class Hills3D {
         tx: Float, ty: Float, t: Float, wspd: Float, hx: Float, tC: Float, scene: Int = 0
     ) {
         val bw = max(1, (w * 1.2f).toInt())
-        val bh = max(1, (h * 0.32f).toInt())
+        val bh = max(1, (h * 0.42f).toInt())
         val kk = (k * 2 + (if (day) 1 else 0)).toLong() * 100000000L + w.toLong() * 10000L + h.toLong() + scene
         if (key != kk) {
             build(bw, bh, k, bot, day, scene)
@@ -78,7 +82,7 @@ class Hills3D {
     }
 
     private fun drawLake(c: Canvas, w: Float, h: Float, t: Float, day: Boolean) {
-        val waterline = h * 0.79f
+        val waterline = h * 0.68f
         val water = Path().apply {
             moveTo(0f, waterline + h * 0.035f)
             cubicTo(w * 0.18f, waterline - h * 0.035f, w * 0.31f, waterline + h * 0.025f, w * 0.49f, waterline - h * 0.005f)
@@ -100,7 +104,7 @@ class Hills3D {
         val span = w * 0.12f
         for (i in 0 until 9) {
             val y = waterline + h * (0.055f + i * 0.021f)
-            val drift = kotlin.math.sin(t * 0.55f + i * 0.9f) * w * 0.012f
+            val drift = sin(t * 0.55f + i * 0.9f) * w * 0.012f
             val x = w * 0.5f + drift
             c.drawLine(x - span * (0.45f + (i % 3) * 0.18f), y, x + span * (0.45f + (i % 3) * 0.18f), y, p)
         }
@@ -117,10 +121,14 @@ class Hills3D {
         while (x < bwf && trN < maxT) {
             seed = (seed * 1103515245 + 12345) and 0x7fffffff
             trX[trN] = x
-            trH[trN] = bhf * (0.12f + 0.11f * ((seed % 100) / 100f)) * when (scene) { 1 -> 1.55f; 2 -> 0.72f; else -> 1f }
+            trH[trN] = bhf * (0.12f + 0.11f * ((seed % 100) / 100f)) * when (scene) {
+                1 -> 1.65f
+                2 -> 0.70f
+                else -> 1f
+            }
             trV[trN] = (seed / 100) % 12
             trN++
-            x += when (scene) { 1 -> 15f + (seed % 17); 2 -> 82f + (seed % 42); else -> 42f + (seed % 40) }
+            x += when (scene) { 1 -> 12f + (seed % 16); 2 -> 78f + (seed % 38); else -> 42f + (seed % 40) }
         }
     }
 
@@ -135,7 +143,7 @@ class Hills3D {
             val th = trH[i]
             val sway = sin(t * 1.5f + x * 0.013f) * (0.8f + 5f * wspd) + hx * wspd * 4f
             c.save()
-            c.translate(ox + x, oy + ry(2, x, bhf) + 2f)
+            c.translate(ox + x, oy + ry(2, x, bhf, scene) + 2f)
             c.rotate(sway)
             p.style = Paint.Style.FILL
             if (scene == 1 || trV[i] % 5 == 0 || trV[i] % 5 == 3) {
@@ -248,7 +256,11 @@ class Hills3D {
             val cv = Canvas(b)
             val q = Paint(Paint.ANTI_ALIAS_FLAG)
             val col = mix(bot, ground, 0.28f + 0.30f * l)
-            val baseY = bhf * (0.22f + 0.24f * l)
+            val baseY = bhf * when (scene) {
+                1 -> when (l) { 0 -> 0.16f; 1 -> 0.33f; else -> 0.50f }
+                2 -> when (l) { 0 -> 0.18f; 1 -> 0.34f; else -> 0.50f }
+                else -> 0.22f + 0.24f * l
+            }
             val amp = bhf * (0.13f - 0.02f * l)
             val pth = Path()
             val ridge = Path()
@@ -256,7 +268,7 @@ class Hills3D {
             var x = 0f
             var first = true
             while (x <= bwf + 12f) {
-                val y = ry(l, x, bhf)
+                val y = ry(l, x, bhf, scene)
                 pth.lineTo(x, y)
                 if (first) {
                     ridge.moveTo(x, y)
@@ -293,9 +305,6 @@ class Hills3D {
         }
     }
 }
-
-
-
 
 
 
