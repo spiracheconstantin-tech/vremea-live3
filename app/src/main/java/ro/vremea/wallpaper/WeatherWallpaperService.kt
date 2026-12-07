@@ -183,6 +183,7 @@ class WeatherWallpaperService : WallpaperService() {
         private var fxBirds = true
         private var fxLightning = true
         private var scene = 0
+        private var lastScenePreferenceCheck = 0L
         private var reduceMotion = false
         private val hills3 = Hills3D()
         private var qMul = 1f
@@ -726,6 +727,10 @@ class WeatherWallpaperService : WallpaperService() {
             var c: Canvas? = null
             try {
                 val nowMs = SystemClock.uptimeMillis()
+                if (nowMs - lastScenePreferenceCheck >= 500L) {
+                    scene = getSharedPreferences("app", MODE_PRIVATE).getInt("wp_scene", scene).coerceIn(0, 2)
+                    lastScenePreferenceCheck = nowMs
+                }
                 val dt = if (lastMs == 0L) 16L else nowMs - lastMs
                 dtf = dt.coerceIn(1L, 100L) / 33.3f
                 lastMs = nowMs
@@ -1246,7 +1251,7 @@ class WeatherWallpaperService : WallpaperService() {
             paint.colorFilter = null
             paint.alpha = 255
 
-            // Prin nori, refacem luna cu transparență și un halou discret; faza și poziția rămân calculate.
+            // Prin nori, refacem luna estompată; precipitațiile se desenează ulterior în prim-plan.
             val cloudMoon = moonOverlayBitmap
             if (!day && cloudMoon != null && moonOverlayAlpha > 0) {
                 val haloAlpha = (moonOverlayAlpha * 1.5f).toInt().coerceIn(0, 82)
@@ -1262,6 +1267,7 @@ class WeatherWallpaperService : WallpaperService() {
                 c.drawBitmap(cloudMoon, null, rect, paint)
                 paint.alpha = 255
             }
+
             // dealuri pe 3 straturi (pune showHills = false sus ca sa le scoti)
             if (showHillsV) hills3.draw(c, paint, w, h, k, bot, day, tiltX, tiltY, t, wspd, hx, tC, scene)
             if (false) {
@@ -1562,8 +1568,6 @@ class WeatherWallpaperService : WallpaperService() {
         }
     }
 }
-
-
 
 
 
